@@ -1,0 +1,6 @@
+INFO 10:00 Server started on port 8080
+  ERROR 10:02 Failed to connect to database
+INFO 10:03 Retrying connection
+  WARN 10:04 High memory usage
+ERROR 10:05 Request timeout on /api/users
+INFO 10:06 Healthcheck passed

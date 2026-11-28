@@ -1,88 +1,92 @@
-# FuncPro Homework: Implementing Functional Programming Language!
+# Pipe
 
-The goal of this homework is to invent your own functional programming language and develop an interpreter or compiler for it.
-
-You can complete this laboratory work in a group of 2 or 3 people (or more - but this requires instructor's approval):
-
-* 1-2 people - compiler/interpreter + example programs + brief documentation in README.md (you can replace this file with your own documentation)
-* 2-3 people - compiler/interpreter + example programs + more detailed documentation on GitHub Pages
-* 3 or more people - in addition to the above, may include the following:
-  - IDE in browser
-  - Jupyter Notebook support
-  - Translation to JavaScript so the program can be executed in a browser
-  - VS Code extensions
-
-## Task
-
-Your goal is to invent and implement your own functional programming language. Requirements:
-
-* It should closely follow the functional programming paradigm, based on either [lambda calculus](https://en.wikipedia.org/wiki/Lambda_calculus) or [combinatory logic](https://en.wikipedia.org/wiki/Combinatory_logic).
-* It should be more or less universal, i.e., implement recursion. Ideally - Turing-complete.
-* At minimum, the language should allow you to program a function to calculate factorial.
-
-> Keep in mind that writing parsers is a tedious task, so try to make the language syntax as simple as possible.
-
-For inspiration:
-
-* Learn [LISP](https://books.ifmo.ru/file/pdf/1918.pdf) - a programming language with very simple syntax.
-* Combinatorial parsers and the [fparsec](https://www.quanttec.com/fparsec/) library if you want to implement a language with more complex syntax.
-* [Top-Down Parser in F#](https://github.com/fholm/Vaughan).
-* Interesting blog post about [parsing in F#](https://www.erikschierboom.com/2016/12/10/parsing-text-in-fsharp/).
-* Parsing using [FsLex and FsYacc](https://realfiction.net/posts/lexing-and-parsing-in-f/) tools (not recommended).
-* Implementation of [Scheme in F#](https://github.com/AshleyF/FScheme) - you can review this project for inspiration, but don't borrow code from it!
-
-## Evaluation Criteria
-
-* Project Statement: What makes your language or its implementation unique/interesting/excitement
-* Universality (Turing Completeness)
-* Sample programs (including factorial, but not limited to it)
-* Originality and beauty of syntax
-* Documentation
-* Beauty of implementation
-
-The preferred implementation language is F#.
-
-In the documentation, explicitly list which language features you implemented:
-
-* [ ] Named variables (`let`)
-* [ ] Recursion
-* [ ] Lazy evaluation
-* [ ] Functions
-* [ ] Closures
-* [ ] Library functions: file input/output
-* [ ] Lists / Sequences
-* [ ] Library functions: lists/sequences
+Pipe is a small functional language for writing data pipelines. Its interpreter is written in F# and uses FParsec to parse Pipe source code.
 
 ## Project Statement
 
-An important part of the project is this project statement. Your goal is to invent a language and implement it in such a way that it would be original and exciting, making it different from standard tutorials on the internet, or the average implementation that a coding agent will create. Please describe why your project is interesting, how it differs from "average" implementation, and what are you especially proud of.
+A Pipe expression can generate an infinite sequence, pass it through several transformations, and pull just enough elements to produce a finite answer. For example, the even-squares program starts with all positive integers and computes the sum of the first ten even squares. Each operation appears in the order the data flows through it.
 
-## Use of Generative AI
+The part I chose to emphasize is how a few language rules support the whole pipeline. The parser turns `xs |> map f` into `map f xs`. Functions take one argument at a time, so `map f` is an ordinary partially applied function. The same application rule handles user-defined functions and library operations. Lists and lazy sequences share the sequence operations, so a pipeline can start with a list, an infinite generator, or lines from a file.
 
-You may or may not chose to use generative AI for implementation of your programming language. If you chose to use generative AI, you need to explicitly describe the process of using it: which prompts you were using, which tests suites you developed and how, did you use side-by-side documentation, etc. Also, even when using generative AI, it is your responsibility to ensure that project code is purely functional. 
+## Run the project
 
-> Using generative AI without explicitly indicating so is a violation of academic principles.
+Install the [.NET 8 SDK](https://dotnet.microsoft.com/download/dotnet/8.0). Run these commands from the repository root.
 
-## Repository
+```sh
+dotnet build
+dotnet test --no-build
+dotnet run --no-build --project src/PipeLang -- examples/01_factorial.pipe
+```
 
-Please, fork this repository to your own GitHub and work on the project there. At the end of the project,
-you need to submit the link together with the video (more info provided by your instructor).
+Pass `-e` and an expression for a quick check. Run the project with no arguments to open the single-line REPL. Enter `:q` to exit.
 
-## Phased Work
+```sh
+dotnet run --no-build --project src/PipeLang -- -e 'range 1 5 |> map (fun n -> n * n) |> take 3'
+```
 
-Since the project is quite large, it should be done in stages, uploading your code to GitHub at each stage:
+Expected output is `[1, 4, 9]`.
 
-* Stage 1: Development of abstract syntax tree and parser for your language + one sample program.
-* Stage 2: Development of interpreter/compiler for your language.
-* Stage 3: Writing example programs and documentation.
+## Language guide
 
-> Of course, you can change the language at later stages if you deem it necessary.
+A program is one expression. A binding has the form `let name = value in body`. Functions use `fun x -> body`, and function application uses spaces. `fun x y -> body` is shorthand for nested lambdas, and `f x y` applies the arguments from left to right. `let rec f x = body in expression` defines a recursive function. Conditionals use `if condition then a else b`.
 
-## Authors
+```text
+let add x y = x + y in
+let addTen = add 10 in
+[1, 2, 3] |> map addTen |> take 3
+```
 
-Don't forget to mention your team in the README.md file, also indicating who did what. Also, the README.md file should include a brief guide to your language and some short code examples.
+The result is `[11, 12, 13]`. `addTen` is a closure that retains the value of `x` after the first argument to `add` is supplied.
 
-Name | Role in Project
-------------------|---------------------
-... | ...
+- Values include arbitrary-precision integers, strings, booleans, lists, sequences, and functions. Operand types are checked during evaluation.
+- Application binds tighter than prefix `-` and `!`. The remaining operators, from tightest to loosest, are multiplication/division/remainder, addition/subtraction, comparison, `&&`, `||`, and the pipeline.
+- `+` also concatenates strings. Comparisons use `==`, `!=`, `<`, `<=`, `>`, and `>=`. Use parentheses for a negative argument, as in `f (-1)`.
+- Whitespace between tokens is flexible, and `//` starts a line comment. Strings are double-quoted and lists use comma-separated elements in brackets.
+- Ordinary function arguments are evaluated eagerly. Lazy sequence operations request elements on demand. `if`, `&&`, and `||` skip branches that are unnecessary.
 
+### Implemented features
+
+- [x] Named variables with `let`
+- [x] Recursion with `let rec`
+- [x] Lazy evaluation for sequences
+- [x] Functions, currying, and partial application
+- [x] Lexically scoped closures
+- [x] File input and output with `readText`, `readLines`, and `writeText`
+- [x] Lists and lazy sequences
+- [x] Library functions for lists and sequences
+
+### Standard library
+
+| Purpose | Functions |
+| --- | --- |
+| Generate sequences | `iterate f seed` emits the seed followed by successive applications of `f`. `range start stop` includes both endpoints when `start <= stop`. |
+| Transform sequences | `map f xs`, `filter predicate xs`, `drop n xs`, `zip xs ys`, `concat xs ys`, `cons x xs`, `tail xs` |
+| Consume sequences | `take n xs` returns up to `n` elements as a list. `fold f initial xs`, `toList xs`, and `length xs` consume the entire input. `head xs` and `isEmpty xs` inspect the first step. |
+| Work with strings | `split separator text`, `join separator xs`, `strLen text`, `contains substring text`, `trim text`, `toUpper text`, `toLower text`, `toString value`, `toInt text` |
+| Work with files | `readText path` returns the file contents, `readLines path` returns a list of lines, and `writeText path text` writes the text and returns `true` on success. Relative paths are resolved from the working directory. |
+
+Use `take` before consuming an entire infinite sequence. Evaluating a sequence directly prints `<seq>`.
+
+## Examples
+
+Run any file in the table with `dotnet run --no-build --project src/PipeLang -- examples/<filename>`.
+
+| Program | What it shows | Expected result |
+| --- | --- | --- |
+| [01_factorial.pipe](examples/01_factorial.pipe) | Recursive functions, branches, and a list of results | `[1, 120, 3628800, 2432902008176640000]` |
+| [02_infinite_pipeline.pipe](examples/02_infinite_pipeline.pipe) | Filtering and mapping an infinite sequence, taking ten elements, and folding them | `1540` |
+| [03_fibonacci_stream.pipe](examples/03_fibonacci_stream.pipe) | Generating Fibonacci numbers from a pair of successive values | `[0, 1, 1, 2, 3, 5, 8, 13, 21, 34, 55, 89, 144, 233, 377]` |
+| [04_primes_stream.pipe](examples/04_primes_stream.pipe) | Using a recursive predicate to filter an infinite sequence | `[2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47]` |
+| [05_file_processing.pipe](examples/05_file_processing.pipe) | Reading a log, selecting error lines, normalizing them, and writing a report | Two error lines printed and saved to `examples/errors_out.txt` |
+
+## Implementation
+
+1. [Parser.fs](src/PipeLang/Parser.fs) uses FParsec to construct the [AST](src/PipeLang/Ast.fs). The parser lowers pipelines and multi-argument syntax to application and single-argument lambdas.
+2. [Evaluator.fs](src/PipeLang/Evaluator.fs) evaluates expressions in immutable `Map` environments. A recursive closure records its own name and rebinds itself when called. Lazy streams yield one value at a time and provide a continuation for the next element.
+3. [Values.fs](src/PipeLang/Values.fs) defines runtime values and suspended evaluation steps. [Runtime.fs](src/PipeLang/Runtime.fs) drives those steps and handles read and write requests on disk or against an in-memory file map.
+
+The [25 xUnit tests](tests/PipeLang.Tests/Tests.fs) cover parsing, scope and closures, currying, deep recursion, lazy evaluation, runtime errors, and the order of file operations.
+
+## Author and AI use
+
+Amir Bagdatov is the sole student author. The project was completed individually. [AI_USAGE.md](AI_USAGE.md) records prompts, generated contributions, and verification.

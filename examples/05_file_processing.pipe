@@ -1,0 +1,11 @@
+let report =
+    readLines "examples/sample_log.txt"
+      |> map trim
+      |> filter (contains "ERROR")
+      |> map toUpper
+      |> join "\n"
+in
+    if writeText "examples/errors_out.txt" report then
+        readLines "examples/errors_out.txt"
+    else
+        []

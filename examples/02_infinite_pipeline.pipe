@@ -1,0 +1,5 @@
+iterate (fun n -> n + 1) 1
+  |> filter (fun n -> n % 2 == 0)
+  |> map (fun n -> n * n)
+  |> take 10
+  |> fold (fun acc x -> acc + x) 0

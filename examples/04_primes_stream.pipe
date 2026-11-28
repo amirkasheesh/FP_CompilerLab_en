@@ -1,0 +1,11 @@
+let rec hasDivisor = fun n d ->
+    if d * d > n then false
+    else if n % d == 0 then true
+    else hasDivisor n (d + 1)
+in
+let isPrime = fun n ->
+    if n < 2 then false else !hasDivisor n 2
+in
+    iterate (fun n -> n + 1) 2
+      |> filter isPrime
+      |> take 15

@@ -1,0 +1,8 @@
+let nextPair = fun p ->
+    let a = head p in
+    let b = head (tail p) in
+    [b, a + b]
+in
+    iterate nextPair [0, 1]
+      |> map head
+      |> take 15

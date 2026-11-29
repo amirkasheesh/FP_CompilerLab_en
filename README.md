@@ -2,6 +2,8 @@
 
 Pipe is a small functional language for writing data pipelines. Its interpreter is written in F# and uses FParsec to parse Pipe source code.
 
+link to demo video: https://disk.360.yandex.ru/d/JvAV38jwrPITJA
+
 ## Project Statement
 
 A Pipe expression can generate an infinite sequence, pass it through several transformations, and pull just enough elements to produce a finite answer. For example, the even-squares program starts with all positive integers and computes the sum of the first ten even squares. Each operation appears in the order the data flows through it.
